@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PreciseRef: Toward Precise Reference-Based Super-Resolution</title>
+<meta name="description" content="PreciseRef reads fine details from matching references and resists mismatched ones.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d4512a'/%3E%3Ctext x='32' y='46' font-family='Helvetica,Arial,sans-serif' font-size='40' font-weight='700' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<!-- link preview (X, Slack, WeChat ...): needs absolute URLs -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="PreciseRef: Toward Precise Reference-Based Super-Resolution">
+<meta property="og:description" content="PreciseRef reads fine details from matching references and resists mismatched ones.">
+<meta property="og:url" content="https://jisihan.org/PreciseRef/">
+<meta property="og:image" content="https://jisihan.org/PreciseRef/assets/teaser.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Noto+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#363636;--ink-2:#4a4a4a;--muted:#7a7a7a;--link:#3273dc;--line:#e6e6e6;--band:#f5f5f5;--accent:#d4512a}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font-family:"Noto Sans",-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  img{display:block;max-width:100%}
+  /* scroll snap: gently align each section to the top of the screen */
+  html{scroll-snap-type:y proximity;scroll-behavior:smooth}
+  .hero,section{scroll-snap-align:start}
+  @media (prefers-reduced-motion:reduce){html{scroll-snap-type:none;scroll-behavior:auto}}
+  a{color:var(--link);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .container{max-width:1000px;margin:0 auto;padding:0 24px}
+  .wide{max-width:1080px;margin:0 auto;padding:0 24px}
+  section{padding:56px 0 40px}
+  h2{font:600 32px/1.2 "Noto Sans",sans-serif;text-align:center;margin:0 0 24px;color:var(--ink)}
+  h3{font:600 22px/1.3 "Noto Sans",sans-serif;text-align:center;margin:44px 0 14px;color:var(--ink)}
+  p{margin:0 0 1em;color:var(--ink-2)}
+  .sc{font-variant:small-caps}
+
+  /* ---------- title block ---------- */
+  .hero{text-align:center;padding:56px 0 12px}
+  h1{font:600 clamp(30px,4vw,44px)/1.18 "Inter","Noto Sans",sans-serif;letter-spacing:-.02em;margin:0 auto 18px;max-width:980px;color:#222}
+  h1 .name{color:var(--accent)}
+  .venue{font:500 20px/1.3 "Noto Sans",sans-serif;color:var(--ink-2);margin-bottom:16px}
+  .authors{font:400 18px/1.6 "Noto Sans",sans-serif}
+  .authors sup{font-size:11px;color:var(--muted)}
+  .affil{font:400 16px/1.5 "Noto Sans",sans-serif;color:var(--muted);margin:2px 0 22px}
+  .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .btn{display:inline-flex;align-items:center;gap:9px;background:#363636;color:#fff;border-radius:999px;padding:10px 22px;font:400 16.5px/1 "Noto Sans",sans-serif;transition:background .15s}
+  .btn:hover{background:#222;text-decoration:none}
+  .btn svg{width:18px;height:18px}
+  .btn.off,.btn.off:hover{background:#a3a3a3;cursor:default}
+
+  /* ---------- placeholders (auto-filled when the file exists) ---------- */
+  .ph{border:1.5px dashed #cfcfcf;border-radius:12px;background:repeating-linear-gradient(135deg,#f6f6f6 0 12px,#fafafa 12px 24px);display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:13.5px}
+  .ph code{font:500 13px/1.3 ui-monospace,Menlo,monospace;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;display:inline-block;margin-bottom:6px}
+  .ph.filled{border:0;background:none;padding:0;display:block;min-height:0!important}
+  .ph.filled img{width:100%;height:auto}
+  .teaser{max-width:1140px;margin:36px auto 0;padding:0 24px}
+  .teaser .ph{min-height:420px}
+  .caption{font-size:15px;color:var(--muted);text-align:center;margin-top:12px}
+
+  /* ---------- gallery ---------- */
+  .band{padding:4px 0 0}
+  /* only one card is visible: the carousel window is exactly one card wide */
+  .stage{position:relative}
+  .carousel{width:var(--cw);margin:0 auto;overflow:hidden;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+  .track{display:flex;align-items:flex-start;gap:28px;transition:transform .55s cubic-bezier(.25,.8,.25,1);will-change:transform}
+  .card{flex:0 0 var(--cw);background:#fff;overflow:hidden}
+  /* used while the loop silently re-centres: no animation, so the swap is invisible */
+  .track.instant{transition:none!important}
+  .cmp{position:relative;aspect-ratio:4/3;cursor:ew-resize;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y;background:#eee}
+  .cmp img{-webkit-user-drag:none}
+  .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .cmp img.top{clip-path:inset(0 0 0 var(--pos,50%))}
+  .cmp .bar{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:3px;margin-left:-1.5px;background:#fff}
+  .cmp .knob{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.25);display:grid;place-items:center;backdrop-filter:blur(2px)}
+  .cmp .knob svg{width:22px;height:22px;color:#fff}
+  .cmp .lab{position:absolute;bottom:10px;font:500 12px/1 "Noto Sans",sans-serif;color:#fff;background:rgba(0,0,0,.38);padding:5px 8px;border-radius:5px}
+  .cmp .lab.l{left:10px}.cmp .lab.r{right:10px}
+  .card .empty{position:absolute;inset:0;border-radius:0}
+  .card .meta{padding:12px 16px;font-size:14.5px;color:var(--ink-2);display:flex;justify-content:space-between;gap:10px}
+  .card .meta span:last-child{color:var(--muted)}
+  .nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer;display:grid;place-items:center;z-index:2}
+  .nav:hover{background:#fafafa}
+  .nav svg{width:22px;height:22px;color:var(--ink)}
+  .nav.prev{left:calc(50% - var(--cw)/2 - 26px)}
+  .nav.next{right:calc(50% - var(--cw)/2 - 26px)}
+  .dots{display:flex;gap:8px;justify-content:center;margin-top:20px}
+  .dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:#cfcfcf;cursor:pointer}
+  .dots button.on{background:var(--ink)}
+
+  /* ---------- method ---------- */
+  .pipeline .ph{min-height:440px}
+  .pipeline{max-width:1000px;margin:20px auto 0;padding:0 24px}
+
+  /* ---------- visual comparison figures ---------- */
+  .figs{max-width:1140px;margin:0 auto;padding:0 24px}
+  .fig{margin:0 0 40px}
+  .fig:last-child{margin-bottom:0}
+  .fig a{display:block;cursor:zoom-in}
+  .fig .ph{min-height:300px}
+  .fig figcaption{font-size:15px;color:var(--muted);text-align:center;margin-top:12px}
+  .fig figcaption b{color:var(--ink-2);font-weight:600}
+
+  /* ---------- table ---------- */
+  .tbl-wrap{overflow-x:auto;max-width:1000px;margin:0 auto;padding:0 24px}
+  table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 12px;text-align:center;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{border-top:1.5px solid #333;border-bottom:1px solid #999;font-weight:500;color:var(--ink-2);font-size:14px}
+  th.grp{border-bottom:1px solid #bbb}
+  td.vl,th.vl{border-left:1px solid var(--line)}
+  tbody tr:last-child td{border-bottom:1.5px solid #333}
+  tr.ours td{background:#f7f7f5}
+  tr.ours td:first-child{font-weight:600}
+  tr.sep td{border-top:1px solid #ddd}
+  table+.subcap{margin-top:30px}
+  td.best{font-weight:700;color:#222}
+  td.second{text-decoration:underline;text-decoration-color:#999;text-underline-offset:3px}
+  .tbl-note{font-size:14px;color:var(--muted);text-align:center;margin:12px auto 0;max-width:1000px;padding:0 24px}
+  .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px;padding:0 12px}
+  .tabs button{white-space:nowrap;border:1px solid #d6d6d6;background:#fff;color:var(--ink-2);font:500 15px/1 "Noto Sans",sans-serif;padding:9px 20px;border-radius:999px;cursor:pointer}
+  .tabs button:hover{border-color:#999}
+  .tabs button.on{background:#363636;border-color:#363636;color:#fff}
+  .subcap{font:600 15px/1.3 "Noto Sans",sans-serif;color:var(--ink-2);margin:26px 0 8px;text-align:left}
+  .subcap:first-child{margin-top:0}
+  .tbl-pair{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start}
+  .tbl-pair .subcap{margin:0 0 8px}
+  .tbl-pair th,.tbl-pair td{padding:9px 8px}
+  @media (max-width:860px){.tbl-pair{grid-template-columns:1fr}}
+  td.vcol{color:var(--muted);font-size:13.5px;text-align:left}
+  th.vcol{text-align:left}
+
+  /* ---------- bibtex ---------- */
+  pre{background:var(--band);border-radius:8px;padding:20px 22px;font:13.5px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto;color:var(--ink);margin:0}
+  .cite{position:relative}
+  .copy{position:absolute;top:10px;right:10px;border:1px solid #d6d6d6;background:#fff;color:var(--ink-2);font:500 13px/1 "Noto Sans",sans-serif;padding:7px 12px;border-radius:6px;cursor:pointer}
+  .copy:hover{border-color:#999}
+  footer{padding:30px 0 50px;text-align:center;font-size:14px;color:var(--muted)}
+
+  /* ---------- zoom hotspots + zoom panel ---------- */
+  /* region marker: viewfinder corners + a small glass label; only the label is clickable,
+     so dragging the slider anywhere else still works */
+  /* region marker: only a magnifier label at the region centre; the region's outline
+     appears faintly while the label is hovered. Only the label is clickable, so dragging the
+     slider anywhere else still works. */
+  .hs{position:absolute;pointer-events:none;border-radius:3px;transition:box-shadow .2s,background-color .2s}
+  .hs:hover{background-color:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9),0 0 0 1px rgba(0,0,0,.35)}
+  .card:not(.on) .hs{visibility:hidden}
+  .hot{position:absolute;left:50%;top:50%;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px)));
+       display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px 0 8px;border:1.5px solid #fff;border-radius:13px;
+       background:var(--accent);color:#fff;font:700 13px/1 "Noto Sans",sans-serif;cursor:zoom-in;pointer-events:auto;
+       box-shadow:0 2px 10px rgba(0,0,0,.35);transition:background-color .15s,opacity .25s;animation:hsin .45s ease-out both;animation-delay:calc(var(--i,0)*.08s)}
+  .hot svg{width:13px;height:13px}
+  /* soft ring that breathes outward from the label */
+  .hot::after{content:"";position:absolute;inset:-2px;border-radius:15px;pointer-events:none;animation:glow 2.6s ease-in-out infinite;animation-delay:calc(var(--i,0)*.4s)}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(212,81,42,0)}50%{box-shadow:0 0 0 5px rgba(212,81,42,.45),0 0 16px 4px rgba(212,81,42,.3)}}
+  @keyframes hsin{from{opacity:0}to{opacity:1}}
+  .hot:hover,.hs:hover .hot{background:#b8401c}
+  .cmp.dragging .hot{opacity:.25}
+  .ghint{text-align:center;font-size:14px;color:var(--muted);margin:10px 0 0}
+  .ghint svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+  @media (prefers-reduced-motion:reduce){.hot,.hot::after{animation:none}}
+  .zm{position:fixed;inset:0;z-index:100;background:rgba(14,14,14,.86);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;animation:zin .18s ease-out}
+  .zm[hidden]{display:none}
+  @keyframes zin{from{opacity:0}to{opacity:1}}
+  .zpanel{width:min(1120px,94vw);position:relative}
+  .ztiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .zt{margin:0}
+  .zt canvas{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#222;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  .zt figcaption{color:#d8d8d8;font:500 15px/1.3 "Noto Sans",sans-serif;text-align:center;margin-top:8px}
+  .zt.ours canvas{outline:3px solid var(--accent);outline-offset:-1px}
+  .zt.ours figcaption{color:#ff9e7a;font-weight:600}
+  .zbar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px;color:#cfcfcf;font:500 14px/1 "Noto Sans",sans-serif}
+  .zbar canvas{width:120px;aspect-ratio:4/3;border-radius:6px;display:block}
+  .zpills{display:flex;gap:6px}
+  .zpills button{width:30px;height:30px;border-radius:50%;border:1px solid #777;background:transparent;color:#ddd;font:600 13px/1 "Noto Sans",sans-serif;cursor:pointer}
+  .zpills button.on{background:#fff;border-color:#fff;color:#222}
+  .zclose{position:fixed;top:18px;right:22px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 26px/40px "Noto Sans",sans-serif;cursor:pointer;padding:0}
+  .zclose:hover{background:rgba(255,255,255,.22)}
+
+  @media (max-width:700px){
+    .ztiles{grid-template-columns:repeat(2,1fr);gap:10px}
+    .zbar canvas{width:90px}
+    .nav{width:40px;height:40px}
+    .nav.prev{left:calc(50% - var(--cw)/2 - 14px)}.nav.next{right:calc(50% - var(--cw)/2 - 14px)}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TITLE ================= -->
+<div class="hero container" style="max-width:1100px">
+  <h1><span class="name">PreciseRef:</span> Recovering What Matters, Transferring Only What Is Reliable: Toward Precise Reference-Based Super-Resolution</h1>
+  <div class="authors">
+    <a href="https://scholar.google.com/citations?user=73yzisQAAAAJ" target="_blank" rel="noopener">Sihan Ji</a><sup>1</sup>,
+    <a href="https://scholar.google.com/citations?user=gKtE7U0AAAAJ" target="_blank" rel="noopener">Wenxin Chen</a><sup>2</sup>,
+    <a href="https://scholar.google.com/citations?user=BrQQHiEAAAAJ" target="_blank" rel="noopener">Yue Shi</a><sup>3</sup>,
+    <a href="https://scholar.google.com/citations?user=IFYbb7oAAAAJ" target="_blank" rel="noopener">Jiezhang Cao</a><sup>1,†</sup>
+  </div>
+  <div class="affil"><sup>1</sup>Shanghai Jiao Tong University &nbsp; <sup>2</sup>University of Michigan &nbsp; <sup>3</sup>Shanghai Artificial Intelligence Laboratory<br><sup>†</sup>Corresponding author</div>
+  <div class="links">
+    <a class="btn" href="https://arxiv.org/pdf/2611.33455"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Paper</a>
+    <a class="btn" href="https://arxiv.org/abs/2611.33455"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3-3 3M13 15h3"/></svg>arXiv</a>
+    <a class="btn" href="https://github.com/2199-rgb/PreciseRef" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>Code</a>
+    <a class="btn" href="https://github.com/2199-rgb/PreciseRef/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Bench</a>
+  </div>
+</div>
+
+<div class="teaser">
+  <div class="ph" data-src="assets/teaser.jpg"></div>
+</div>
+
+<!-- ================= OVERVIEW ================= -->
+<section>
+  <div class="container">
+    <h2>Overview</h2>
+    <p>We present <span class="sc">PreciseRef</span>, a reference-aware generative framework for reference-based super-resolution (RefSR) that recovers what only the reference can supply, such as text, codes, and identity cues, while refusing content from references that do not match. Asymmetric Twin-Attention lets target and reference tokens share one joint-attention space in FLUX, and Dual-Scale Reference Gating filters irrelevant context and inconsistent matches, without extra parameters or mismatched-reference training. <span class="sc">PreciseRef</span> reaches 85.6% character accuracy and 76.3% exact code decoding, compared with 17.4% and 0% for existing methods, with state-of-the-art perceptual quality on CUFED5 and WR-SR.</p>
+    <p>The gallery below compares the low-quality input with our result. The reference is shown in the corner. Use the slider to reveal details on both sides.</p>
+  </div>
+</section>
+
+<!-- ================= GALLERY ================= -->
+<section style="padding-top:0">
+  <h2>Gallery</h2>
+  <div class="tabs" id="galTabs"></div>
+  <div class="band">
+    <div class="stage" id="stage">
+      <div class="carousel" id="carousel">
+        <div class="track" id="track"></div>
+      </div>
+      <button class="nav prev" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5l-8 7 8 7z"/></svg></button>
+      <button class="nav next" id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5l8 7-8 7z"/></svg></button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <p class="ghint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Drag the slider to compare. Click a magnifier to zoom into Reference, LQ, Ours and GT.</p>
+  </div>
+</section>
+
+<!-- zoom panel for gallery hotspots (filled by script) -->
+<div class="zm" id="zm" hidden role="dialog" aria-modal="true" aria-label="Zoomed region">
+  <button class="zclose" id="zclose" aria-label="Close">&times;</button>
+  <div class="zpanel">
+    <div class="ztiles">
+      <figure class="zt"><canvas data-k="ref"></canvas><figcaption>Reference</figcaption></figure>
+      <figure class="zt"><canvas data-k="lq"></canvas><figcaption>LQ input</figcaption></figure>
+      <figure class="zt ours"><canvas data-k="ours"></canvas><figcaption>Ours</figcaption></figure>
+      <figure class="zt"><canvas data-k="gt"></canvas><figcaption>GT</figcaption></figure>
+    </div>
+    <div class="zbar"><canvas id="zloc" title="Location in the image"></canvas><span id="ztitle"></span><div class="zpills" id="zpills"></div></div>
+  </div>
+</div>
+
+<!-- ================= METHOD ================= -->
+<section>
+  <div class="container">
+    <h2>Method</h2>
+    <p>Starting from FLUX.1-Fill, the reference reaches the model through two pathways. In the spatial pathway, Asymmetric Twin-Attention places reference image tokens in the same joint-attention sequence as the target, so every target token can read reference content directly. The reference keeps its own shape and sits to the right of the target in RoPE coordinates. In the global pathway, Redux tokens convey what the reference depicts. Dual-Scale Reference Gating places one gate on each pathway: Semantic Relevance Gating admits the reference Redux tokens only for a globally relevant reference, and Bidirectional Consistency Gating attenuates attention to reference tokens whose reverse attention does not point back. The model is distilled into a three-step sampler with LADD.</p>
+  </div>
+  <div class="pipeline">
+    <div class="ph" data-src="assets/pipeline.jpg"></div>
+  </div>
+</section>
+
+<!-- ================= VISUAL COMPARISON ================= -->
+<section>
+  <h2>Visual comparison</h2>
+  <div class="figs">
+    <figure class="fig">
+      <a href="assets/comparison_cufed5_wrsr.jpg" target="_blank"><div class="ph" data-src="assets/comparison_cufed5_wrsr.jpg"></div></a>
+      <figcaption><b>CUFED5 and WR-SR.</b> Blue boxes mark the zoomed region in the LQ input and the matching region in the reference. Click to enlarge.</figcaption>
+    </figure>
+    <figure class="fig">
+      <a href="assets/comparison_veriref.jpg" target="_blank"><div class="ph" data-src="assets/comparison_veriref.jpg"></div></a>
+      <figcaption><b>VeriRef: codes, text, and faces.</b> Badges show QR decoding, character accuracy, and ArcFace identity similarity to the ground truth. Click to enlarge.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= TABLE ================= -->
+<section>
+  <h2>Quantitative comparison</h2>
+  <div class="tabs" id="tblTabs">
+    <button data-t="cufed5" class="on">CUFED5</button>
+    <button data-t="wrsr">WR-SR</button>
+    <button data-t="veriref">VeriRef</button>
+  </div>
+  <div class="tbl-wrap" id="tblArea"></div>
+  <p class="tbl-note" id="tblNote"></p>
+</section>
+
+<!-- ================= BIBTEX ================= -->
+<section>
+  <div class="container">
+    <h2>Citation</h2>
+<div class="cite"><button class="copy" id="copyBib" type="button">Copy</button>
+<pre id="bib">@misc{ji2026recoveringmatterstransferringreliable,
+  title         = {Recovering What Matters, Transferring Only What Is Reliable:
+                   Toward Precise Reference-Based Super-Resolution},
+  author        = {Sihan Ji and Wenxin Chen and Yue Shi and Jiezhang Cao},
+  year          = {2026},
+  eprint        = {2611.33455},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.33455}
+}</pre></div>
+  </div>
+</section>
+
+<footer>Website template adapted from <a href="https://nerfies.github.io">Nerfies</a> and <a href="https://marigoldmonodepth.github.io">Marigold</a>.</footer>
+
+<script>
+/* ============================================================
+   GALLERY: one entry per card.
+   Put the images in assets/gallery/<id>/ : lq.jpg, ours.jpg, gt.jpg, ref_hi.jpg
+   (lq and ours must be the same size). Cards without images
+   show an empty frame.
+   ============================================================ */
+/* group = which tab the card belongs to; tabs appear in GROUPS order */
+const GROUPS = ["CUFED5","WR-SR","Text","Code","Face"];
+const GALLERY = [
+  { id:"07", group:"CUFED5", left:"LQ" },
+  { id:"08", group:"CUFED5", left:"LQ" },
+  { id:"09", group:"WR-SR",  left:"LQ" },
+  { id:"10", group:"WR-SR",  left:"LQ" },
+  { id:"01", group:"Text",   left:"LQ" },
+  { id:"02", group:"Text",   left:"LQ" },
+  { id:"03", group:"Code",   left:"LQ" },
+  { id:"04", group:"Code",   left:"LQ" },
+  { id:"05", group:"Face",   left:"LQ" },
+  { id:"06", group:"Face",   left:"LQ" },
+];
+
+/* zoom regions (from gallery-regions.json). Fractions of the image, [x, y, w, h]:
+   t = in lq/ours/gt (1024x768), r = in ref_hi.jpg (card 10: the uncropped 600x900 reference) */
+const REGIONS={
+  "01":[{t:[0.1211,0.2461,0.1836,0.224],r:[0.0521,0.2389,0.2042,0.2778]},{t:[0.4121,0.7044,0.1533,0.1836],r:[0.3771,0.7917,0.15,0.2028]},{t:[0.0957,0.7513,0.1514,0.1901],r:[0.0104,0.8278,0.1562,0.1694]}],
+  "02":[{t:[0.0742,0.1081,0.1807,0.2383],r:[0.0542,0.1167,0.1854,0.2417]},{t:[0.5928,0.6146,0.209,0.2643],r:[0.625,0.6139,0.2062,0.2722]},{t:[0.083,0.5794,0.1797,0.2174],r:[0.1,0.6194,0.1729,0.2056]}],
+  "03":[{t:[0.6826,0.7148,0.2051,0.2591],r:[0.8521,0.7972,0.1479,0.2028]},{t:[0.1367,0.5456,0.2529,0.3112],r:[0.0146,0.4917,0.3271,0.3944]}],
+  "04":[{t:[0.8271,0.6172,0.1299,0.1901],r:[0.8812,0.5583,0.1187,0.225]},{t:[0.293,0.181,0.2148,0.293],r:[0.2104,0.1194,0.2229,0.3111]},{t:[0.5195,0.7565,0.1699,0.2318],r:[0.5021,0.7667,0.1854,0.2306]}],
+  "05":[{t:[0.2773,0.3151,0.1914,0.2422],r:[0.2958,0.3639,0.1688,0.2222]},{t:[0.5518,0.224,0.167,0.194],r:[0.5646,0.2222,0.1708,0.2]}],
+  "06":[{t:[0.5703,0.3984,0.1484,0.1536],r:[0.5646,0.3861,0.1354,0.1639]},{t:[0.2676,0.2995,0.1309,0.1628],r:[0.2708,0.3194,0.1313,0.1667]}],
+  "07":[{t:[0.6396,0.0664,0.2822,0.2031],r:[0.6458,0.1694,0.1896,0.1833]},{t:[0.9092,0.8685,0.0908,0.1224],r:[0.7979,0.8833,0.1187,0.1139]},{t:[0.0,0.2122,0.2139,0.2669],r:[0.0958,0.3139,0.1729,0.2472]}],
+  "08":[{t:[0.0908,0.4388,0.1465,0.1862],r:[0.075,0.4472,0.1562,0.175]},{t:[0.7441,0.4883,0.167,0.2083],r:[0.7417,0.4944,0.1437,0.1917]},{t:[0.2598,0.0339,0.2158,0.25],r:[0.2667,0.0694,0.1917,0.2222]}],
+  "09":[{t:[0.3672,0.1393,0.1318,0.1732],r:[0.3396,0.225,0.1062,0.1389]},{t:[0.127,0.3633,0.1367,0.1641],r:[0.1021,0.3611,0.1167,0.1667]},{t:[0.6211,0.4167,0.1348,0.1732],r:[0.525,0.4278,0.1187,0.1611]}],
+  "10":[{t:[0.3369,0.8229,0.1445,0.1732],r:[0.2467,0.8533,0.24,0.1467]},{t:[0.3857,0.0781,0.1523,0.2018],r:[0.2783,0.37,0.22,0.1478]},{t:[0.792,0.5039,0.1855,0.2734],r:[0.815,0.6633,0.185,0.1433]}],
+};
+
+const $=id=>document.getElementById(id);
+
+/* figure placeholders */
+document.querySelectorAll(".ph[data-src]").forEach(el=>{
+  const src=el.dataset.src;
+  el.innerHTML=`<div><code>${src}</code></div>`;
+  const img=new Image(); img.onload=()=>{el.classList.add("filled");el.innerHTML="";el.appendChild(img)}; img.src=src;
+});
+
+/* gallery cards: the set is rendered 3 times (copy | real | copy) so the
+   carousel can keep sliding in one direction and loop Face -> CUFED5 seamlessly */
+const track=$("track"), carousel=$("carousel");
+const ZICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+const KNOB='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 6l-6 6 6 6zM15 6l6 6-6 6z"/></svg>';
+const N=GALLERY.length;
+let pos=N;                       /* virtual slot (0..3N-1); the real set is N..2N-1 */
+const cur=()=>((pos%N)+N)%N;     /* index into GALLERY */
+for(let k=0;k<3*N;k++){
+  const g=GALLERY[k%N], d=`assets/gallery/${g.id}/`;
+  const c=document.createElement("div"); c.className="card";
+  if(k<N||k>=2*N) c.setAttribute("aria-hidden","true");
+  c.innerHTML=`<div class="cmp" style="--pos:50%">
+      <img data-src="${d}lq.jpg" alt="${g.left}"><img class="top" data-src="${d}ours.jpg" alt="Ours">
+      <div class="bar"><div class="knob">${KNOB}</div></div>
+      <span class="lab l">${g.left}</span><span class="lab r">Ours</span>
+      ${(REGIONS[g.id]||[]).map((R,j)=>`<div class="hs" style="--i:${j};left:${R.t[0]*100}%;top:${R.t[1]*100}%;width:${R.t[2]*100}%;height:${R.t[3]*100}%"><button class="hot" data-j="${j}" aria-label="Zoom into region ${j+1}">${ZICON}${j+1}</button></div>`).join("")}
+    </div>
+`;
+  track.appendChild(c);
+  /* slider drag */
+  const cmp=c.querySelector(".cmp"); let drag=false;
+  const set=e=>{const r=cmp.getBoundingClientRect();cmp.style.setProperty("--pos",Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100))+"%")};
+  /* preventDefault stops the browser from starting a text selection / image drag (the blue highlight) */
+  cmp.addEventListener("pointerdown",e=>{if(k!==pos)return;e.preventDefault();drag=true;cmp.classList.add("dragging");cmp.setPointerCapture(e.pointerId);set(e)});
+  cmp.addEventListener("pointermove",e=>{if(drag)set(e)});
+  const end=()=>{drag=false;cmp.classList.remove("dragging")};
+  cmp.addEventListener("pointerup",end);
+  cmp.addEventListener("pointercancel",end);
+  cmp.addEventListener("dragstart",e=>e.preventDefault());
+  c.addEventListener("click",()=>{if(k!==pos)slide(k-pos)});
+  /* hotspots: must not start a slider drag */
+  c.querySelectorAll(".hot").forEach(b=>{
+    b.addEventListener("pointerdown",e=>e.stopPropagation());
+    b.addEventListener("click",e=>{e.stopPropagation();if(k===pos)openZoom(k%N,+b.dataset.j)});
+  });
+}
+
+/* ---------- zoom panel: Reference | LQ | Ours | GT for one region ---------- */
+const zimg={};                                   /* url -> Promise<Image> */
+const getImg=u=>zimg[u]||(zimg[u]=new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u}));
+let zstate=null;                                 /* {i: GALLERY index, j: region index} */
+/* draw region f (fractions [x,y,w,h]) of img into canvas cv, widened to the canvas shape around its centre */
+function drawRegion(cv,img,f){
+  const r=cv.getBoundingClientRect(), dpr=devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  const ctx=cv.getContext("2d"); ctx.clearRect(0,0,cv.width,cv.height);
+  if(!img) return;
+  const W=img.naturalWidth,H=img.naturalHeight, a=cv.width/cv.height;
+  let w=f[2]*W,h=f[3]*H; if(w/h<a) w=h*a; else h=w/a;
+  if(w>W){w=W;h=w/a} if(h>H){h=H;w=h*a}
+  const sx=Math.min(Math.max(f[0]*W+f[2]*W/2-w/2,0),W-w), sy=Math.min(Math.max(f[1]*H+f[3]*H/2-h/2,0),H-h);
+  ctx.imageSmoothingQuality="high"; ctx.drawImage(img,sx,sy,w,h,0,0,cv.width,cv.height);
+}
+function renderZoom(){
+  const {i,j}=zstate, g=GALLERY[i], R=REGIONS[g.id][j], d=`assets/gallery/${g.id}/`;
+  $("ztitle").textContent=`${g.group} \u00b7 region ${j+1} of ${REGIONS[g.id].length}`;
+  [...$("zpills").children].forEach((b,n)=>b.classList.toggle("on",n===j));
+  const src={ref:[d+"ref_hi.jpg",R.r],lq:[d+"lq.jpg",R.t],ours:[d+"ours.jpg",R.t],gt:[d+"gt.jpg",R.t]};
+  $("zm").querySelectorAll(".ztiles canvas").forEach(cv=>{
+    const [u,f]=src[cv.dataset.k]; getImg(u).then(im=>{if(zstate&&zstate.i===i&&zstate.j===j)drawRegion(cv,im,f)});
+  });
+  /* locator: whole result with the region outlined */
+  getImg(d+"ours.jpg").then(im=>{
+    if(!(zstate&&zstate.i===i&&zstate.j===j)) return;
+    const cv=$("zloc"); drawRegion(cv,im,[0,0,1,1]);
+    const ctx=cv.getContext("2d"), s=devicePixelRatio||1;
+    ctx.strokeStyle="#ff6a3d"; ctx.lineWidth=2*s;
+    ctx.strokeRect(R.t[0]*cv.width,R.t[1]*cv.height,R.t[2]*cv.width,R.t[3]*cv.height);
+  });
+}
+function openZoom(i,j){
+  zstate={i,j};
+  $("zpills").innerHTML=REGIONS[GALLERY[i].id].map((_,n)=>`<button aria-label="Region ${n+1}">${n+1}</button>`).join("");
+  [...$("zpills").children].forEach((b,n)=>b.onclick=e=>{e.stopPropagation();zstate.j=n;renderZoom()});
+  $("zm").hidden=false; renderZoom(); $("zclose").focus({preventScroll:true});
+}
+function closeZoom(){ if(!zstate) return; zstate=null; $("zm").hidden=true; }
+function stepZoom(d){ const n=REGIONS[GALLERY[zstate.i].id].length; zstate.j=(zstate.j+d+n)%n; renderZoom(); }
+$("zclose").onclick=closeZoom;
+$("zm").addEventListener("click",e=>{ if(!e.target.closest(".ztiles,.zbar")) closeZoom(); });
+window.addEventListener("resize",()=>{ if(zstate) renderZoom(); });
+
+/* lazy loading: images of card i (all 3 copies) are requested only when it is
+   shown or next to the shown card, so the page does not download every card up front */
+const loaded=new Set();
+function load(i){
+  i=((i%N)+N)%N; if(loaded.has(i)) return; loaded.add(i);
+  const d=`assets/gallery/${GALLERY[i].id}/`;
+  const cards=[i,i+N,i+2*N].map(k=>track.children[k]);
+  cards.forEach(c=>c.querySelectorAll("img[data-src]").forEach(im=>{im.src=im.dataset.src;im.removeAttribute("data-src")}));
+  /* empty state if images are missing */
+  const probe=new Image();
+  probe.onerror=()=>cards.forEach(c=>{const cmp=c.querySelector(".cmp");cmp.innerHTML=`<div class="ph empty"><div><code>${d}{lq, ours}.jpg</code></div></div>`;cmp.style.cursor="default"});
+  probe.onload=()=>{const w=probe.naturalWidth,h=probe.naturalHeight;if(w&&h)cards.forEach(c=>c.querySelector(".cmp").style.aspectRatio=`${w}/${h}`)};
+  probe.src=d+"ours.jpg";
+}
+
+/* dots */
+GALLERY.forEach((_,i)=>{const b=document.createElement("button");b.setAttribute("aria-label","Go to "+(i+1));b.onclick=()=>goTo(i);$("dots").appendChild(b)});
+
+/* category tabs: jump to the first card of a group; highlight follows the current card */
+GROUPS.forEach(g=>{const b=document.createElement("button");b.textContent=g;b.dataset.g=g;b.onclick=()=>goTo(GALLERY.findIndex(x=>x.group===g));$("galTabs").appendChild(b)});
+
+/* carousel: one card per step, current card centered */
+function layout(){
+  /* card size: as large as fits, so the Gallery section (title, tabs, card, dots) fills one screen */
+  const W=$("stage").clientWidth, sec=carousel.closest("section");
+  const extra=sec.offsetHeight-carousel.offsetHeight;          /* everything in the section except the card */
+  const cw=Math.max(240,Math.min(W*0.88,(innerHeight-extra)*4/3,1280));
+  $("stage").style.setProperty("--cw",cw+"px");
+  const gap=28, x=-pos*(cw+gap);
+  track.style.transform=`translateX(${x}px)`;
+  load(pos-1); load(pos); load(pos+1);
+  fitLabels(track.children[pos]);
+  [...track.children].forEach((c,k)=>c.classList.toggle("on",k===pos));
+  [...$("dots").children].forEach((b,i)=>b.classList.toggle("on",i===cur()));
+  [...$("galTabs").children].forEach(b=>b.classList.toggle("on",b.dataset.g===GALLERY[cur()].group));
+}
+/* labels sit at the region centre; nudge any that would stick out of the card back inside */
+function fitLabels(card){
+  const cmp=card.querySelector(".cmp"), H=cmp.clientHeight, W=cmp.clientWidth; if(!H) return;
+  cmp.querySelectorAll(".hs").forEach(hs=>{
+    const b=hs.querySelector(".hot"), lw=b.offsetWidth, lh=b.offsetHeight, m=4;
+    const cx=hs.offsetLeft+hs.offsetWidth/2, cy=hs.offsetTop+hs.offsetHeight/2;
+    const dx=Math.min(0,W-m-(cx+lw/2))+Math.max(0,m-(cx-lw/2));
+    const dy=Math.min(0,H-m-(cy+lh/2))+Math.max(0,m-(cy-lh/2));
+    b.style.setProperty("--dx",dx+"px"); b.style.setProperty("--dy",dy+"px");
+  });
+}
+/* move pos back into the real set without animation (same picture, so it is invisible) */
+function recenter(){
+  if(pos>=N&&pos<2*N) return;
+  track.classList.add("instant"); pos=N+cur(); layout();
+  void track.offsetWidth; track.classList.remove("instant");
+}
+function slide(delta){
+  if(pos+delta<0||pos+delta>=3*N) recenter();   /* fast repeated clicks */
+  pos+=delta; layout();
+}
+/* dots / tabs: take the shorter way round */
+function goTo(i){let d=((i-cur())%N+N)%N; if(d>N/2) d-=N; slide(d)}
+track.addEventListener("transitionend",e=>{if(e.target===track)recenter()});
+$("prev").onclick=()=>slide(-1);
+$("next").onclick=()=>slide(1);
+let galleryInView=false;
+new IntersectionObserver(es=>{galleryInView=es[0].isIntersecting},{threshold:0.5}).observe(carousel);
+document.addEventListener("keydown",e=>{
+  if(zstate){
+    if(e.key==="Escape") closeZoom();
+    else if(e.key==="ArrowRight") stepZoom(1);
+    else if(e.key==="ArrowLeft") stepZoom(-1);
+    else return;
+    e.preventDefault(); return;
+  }
+  if(!galleryInView||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if(e.key==="ArrowRight"){slide(1);e.preventDefault()}
+  if(e.key==="ArrowLeft"){slide(-1);e.preventDefault()}
+});
+window.addEventListener("resize",()=>{recenter();layout()});
+layout();
+
+/* ============ RESULTS TABLES (numbers from the paper) ============
+   best / second best are computed automatically from the values.   */
+const GEN_COLS=[{k:"PSNR↑",d:1,f:2},{k:"SSIM↑",d:1,f:3},{k:"LPIPS↓",d:-1,f:3},{k:"DISTS↓",d:-1,f:3},
+                {k:"FID↓",d:-1,f:2},{k:"NIQE↓",d:-1,f:3},{k:"MUSIQ↑",d:1,f:2},{k:"CLIPIQA↑",d:1,f:3}];
+const DATA={
+  cufed5:{note:"* reference-based. C2-Matching and DATSR are trained with bicubic degradations. All methods are evaluated with the same code, following the Ada-RefSR protocol.",
+    tables:[{venue:true,cols:GEN_COLS,sep:[2,8],rows:[
+      ["C2-Matching*","CVPR 2021",20.7645,.5179,.7636,.3600,283.15,9.2092,20.0918,.1986],
+      ["DATSR*","ECCV 2022",20.7627,.5178,.7711,.3550,283.64,9.3396,19.6824,.1999],
+      ["Real-ESRGAN","ICCVW 2021",20.3078,.5543,.3698,.2242,175.98,3.8883,64.7213,.4207],
+      ["OSEDiff","NeurIPS 2024",20.3734,.5355,.3735,.2136,156.24,4.4695,64.7508,.5837],
+      ["PiSA-SR","CVPR 2025",20.3371,.5286,.3707,.2102,164.63,4.1989,64.2835,.5040],
+      ["SUPIR+ReFIR*","NeurIPS 2024",18.9256,.4703,.4292,.2068,151.62,4.1561,63.0966,.4423],
+      ["SeeSR+ReFIR*","NeurIPS 2024",20.2138,.5263,.3472,.1868,137.36,3.7883,70.8899,.5470],
+      ["Ada-RefSR*","ICLR 2026",20.4845,.5462,.2894,.1632,128.03,3.8704,67.9183,.5171],
+      ["Ours*","",21.6406,.6135,.1945,.1170,80.35,3.4124,69.0849,.5490]]}]},
+  wrsr:{note:"* reference-based. C2-Matching and DATSR are trained with bicubic degradations. All methods are evaluated with the same code, following the Ada-RefSR protocol.",
+    tables:[{venue:true,cols:GEN_COLS,sep:[2,8],rows:[
+      ["C2-Matching*","CVPR 2021",22.5929,.5679,.7581,.3272,159.44,9.4240,22.1701,.2738],
+      ["DATSR*","ECCV 2022",22.5925,.5674,.7638,.3247,157.73,9.5944,21.7863,.2781],
+      ["Real-ESRGAN","ICCVW 2021",22.1487,.5974,.3631,.2179,97.83,3.6977,64.5264,.6076],
+      ["OSEDiff","NeurIPS 2024",21.6666,.5640,.3383,.1893,67.43,4.1361,71.0550,.7029],
+      ["PiSA-SR","CVPR 2025",21.8810,.5682,.3384,.1957,79.38,4.0375,69.5223,.6410],
+      ["SUPIR+ReFIR*","NeurIPS 2024",20.8785,.5368,.4086,.2033,76.34,3.8291,67.2172,.6253],
+      ["SeeSR+ReFIR*","NeurIPS 2024",21.8823,.5689,.3402,.1862,61.77,3.9045,72.1101,.7073],
+      ["Ada-RefSR*","ICLR 2026",21.9718,.5776,.3061,.1610,53.37,3.7430,69.8632,.6610],
+      ["Ours*","",22.1999,.5886,.2662,.1359,37.54,3.5535,71.7558,.6641]]}]},
+  veriref:{note:"* reference-based. All results use correct references. Decode is the rate of codes decoded to the exact payload; zero scores are not ranked. ID is ArcFace similarity to the ground truth.",
+    tables:[
+      {title:"Text &amp; codes",cols:[{k:"Text acc.↑",d:1,f:3},{k:"Decode↑",d:1,f:3,zero:true},{k:"PSNR↑",d:1,f:2},{k:"LPIPS↓",d:-1,f:3}],sep:[5],rows:[
+        ["C2-Matching*",.0762,0,22.0318,.7395],["DATSR*",.0735,0,22.0063,.7382],["SUPIR+ReFIR*",.1339,0,19.9177,.4377],
+        ["SeeSR+ReFIR*",.1730,0,20.8800,.3134],["Ada-RefSR*",.1735,0,21.5025,.2553],["Ours*",.8560,.7625,23.4198,.1797]]},
+      {title:"Faces",cols:[{k:"ID↑",d:1,f:3},{k:"PSNR↑",d:1,f:2},{k:"LPIPS↓",d:-1,f:3}],sep:[5],rows:[
+        ["RefSTAR*",.6649,22.7635,.2896],["InstantRestore*",.6515,22.9604,.2930],["ReF-LDM*",.5913,22.7719,.3220],
+        ["FaceMe*",.5761,21.8266,.3168],["RestorerID*",.5032,22.5989,.3554],["Ours*",.6675,23.8156,.2716]]}]}
+};
+function tableHTML(T){
+  const off=T.venue?2:1;
+  const rank=T.cols.map((c,j)=>[...new Set(T.rows.map(r=>r[j+off]).filter(v=>!(c.zero&&v===0)))].sort((a,b)=>c.d>0?b-a:a-b));
+  let h=(T.title?`<div class="subcap">${T.title}</div>`:"")+"<table><thead><tr><th>Method</th>"+T.cols.map(c=>`<th>${c.k}</th>`).join("")+"</tr></thead><tbody>";
+  T.rows.forEach((r,i)=>{
+    h+=`<tr class="${r[0].startsWith("Ours")?"ours":""}${T.sep.includes(i)?" sep":""}"><td>${r[0]}</td>`+
+      T.cols.map((c,j)=>{const v=r[j+off],cls=v===rank[j][0]?"best":v===rank[j][1]?"second":"";return `<td class="${cls}">${v.toFixed(c.f)}</td>`}).join("")+"</tr>";
+  });
+  return h+"</tbody></table>";
+}
+function showData(k){
+  const T=DATA[k].tables;
+  $("tblArea").innerHTML=T.length>1?`<div class="tbl-pair">${T.map(t=>`<div>${tableHTML(t)}</div>`).join("")}</div>`:tableHTML(T[0]);
+  $("tblNote").innerHTML=`<b>Bold</b>: best, <u>underline</u>: second best. ${DATA[k].note}`;
+  [...$("tblTabs").children].forEach(b=>b.classList.toggle("on",b.dataset.t===k));
+}
+$("tblTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showData(b.dataset.t)});
+showData("cufed5");
+
+/* BibTeX copy button (falls back to execCommand where the Clipboard API is unavailable, e.g. file://) */
+$("copyBib").onclick=async()=>{
+  const t=$("bib").textContent, b=$("copyBib");
+  try{await navigator.clipboard.writeText(t)}
+  catch{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}
+  b.textContent="Copied!"; setTimeout(()=>b.textContent="Copy",1500);
+};
+
+</script>
+</body>
+</html>
