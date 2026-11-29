@@ -1,0 +1,7 @@
+# CUFED5 / WR-SR image-quality metrics
+pyiqa==0.1.16
+# VeriRef scoring (CPU)
+onnxruntime==1.31.0
+opencv-python==5.0.0.93
+rapidocr-onnxruntime==1.4.4
+zxing-cpp==3.1.1
